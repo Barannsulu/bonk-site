@@ -44,7 +44,8 @@
   const plural = (n, f) => (n === 1 ? f[0] : f[1]).replace('#', fmtNum(n));
   const fmtNum = (n) => new Intl.NumberFormat(LANG).format(n);
   const compact = (n) => new Intl.NumberFormat(LANG, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-  const flagOf = (code) => String.fromCodePoint(...[...code].map((ch) => 127397 + ch.charCodeAt(0)));
+  // Windows has no flag emoji, so flags are small images (flagcdn.com); a broken one just hides.
+  const flagOf = (code, cls = 'flag') => `<img class="${cls}" src="https://flagcdn.com/${code.toLowerCase()}.svg" alt="" loading="lazy" onerror="this.remove()">`;
   const nameOf = (code) => T.names[code] || code;
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
   const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
@@ -131,7 +132,7 @@
   const view = { lon: 15, lat: 22, zoom: 1, vLon: 0, vLat: 0 };
   let W = 0, H = 0, dpr = 1;
   let baseR = 100, cx = 0, cy = 0;
-  let target = { cy: 0, R: 100 };
+  let target = { cx: 0, cy: 0, R: 100 };
   let idle = 0;
   let fly = null;
   let selected;
@@ -165,12 +166,13 @@
   }
   /** Centre the globe in the space left between the header and the card. */
   function refocus(instant) {
-    const head = $('.w-head').offsetHeight + 8;
-    const bottom = card.classList.contains('open') ? card.offsetHeight + 28 : 28;
-    const R = Math.max(80, Math.min(W * 0.44, (H - head - bottom) * 0.5 - 8));
-    target = { cy: head + (H - head - bottom) / 2, R };
-    if (instant || reduced) { cy = target.cy; baseR = target.R; }
-    cx = W / 2;
+    const open = card.classList.contains('open');
+    const head = 24;
+    const bottom = open ? card.offsetHeight + 32 : 24;
+    const right = 0;
+    const R = Math.max(80, Math.min((W - right) * 0.46, (H - head - bottom) * 0.5 - 8));
+    target = { cx: (W - right) / 2, cy: head + (H - head - bottom) / 2, R };
+    if (instant || reduced) { cx = target.cx; cy = target.cy; baseR = target.R; }
   }
   function hash01(i) {
     const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
@@ -340,6 +342,7 @@
     }
     // Ease the centre and size when the card opens or closes (≈320 ms).
     const k = reduced ? 1 : 1 - Math.pow(0.001, dt / 320);
+    cx += (target.cx - cx) * k;
     cy += (target.cy - cy) * k;
     baseR += (target.R - baseR) * k;
     draw();
@@ -516,7 +519,7 @@
     const name = nameOf(code);
     card.innerHTML = `
       <div class="w-card-top">
-        <span class="w-flag" aria-hidden="true">${flagOf(code)}</span>
+        <span class="w-flag" aria-hidden="true">${flagOf(code, "")}</span>
         <div class="w-card-title"><h3>${esc(name)}</h3><p class="${n ? 'gold' : ''}">${esc(n ? plural(n, T.fromHere) : T.noOneYet)}</p></div>
         <button class="w-x" type="button" aria-label="${esc(T.close)}">✕</button>
       </div>
@@ -592,7 +595,6 @@
   }
 
   function addStamp(code) {
-    book.querySelector('.w-empty')?.remove();
     const seed = fnv(code);
     const round = seed % 3 === 0;
     const ink = INKS[(seed >>> 7) % INKS.length];
@@ -631,12 +633,11 @@
       buzz(18);
       path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: reduced ? 1 : 700, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
     }, reduced ? 0 : 230);
-    book.scrollTo?.({ left: 0, behavior: reduced ? 'auto' : 'smooth' });
   }
 
   function reset() {
     heat.clear();
-    book.innerHTML = `<p class="w-empty">${esc(T.emptyBook)}</p>`;
+    book.innerHTML = '';
     legend.hidden = true;
     clearSelection();
     hint.hidden = false;
