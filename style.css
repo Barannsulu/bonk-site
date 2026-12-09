@@ -49,7 +49,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 .hero h1 em { display: block; font-style: italic; color: var(--gold); }
 .cyr .hero h1, .cyr .hero h1 em { font-style: normal; letter-spacing: -0.03em; }
 .sub { max-width: 620px; margin: 20px auto 0; color: var(--dim); font-size: clamp(17px, 2.2vw, 20px); }
-.cta { display: inline-block; margin: 28px 0 0; padding: 14px 26px; border-radius: 99px; font-weight: 600; background: linear-gradient(135deg, #7c3aed, #c026d3 55%, #ff4fa3); box-shadow: 0 10px 30px rgba(224, 64, 251, 0.35); }
+.cta { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; transition: transform 0.15s; margin: 28px 0 0; padding: 14px 26px; border-radius: 99px; font-weight: 600; background: linear-gradient(135deg, #7c3aed, #c026d3 55%, #ff4fa3); box-shadow: 0 10px 30px rgba(224, 64, 251, 0.35); }
 .pills { list-style: none; padding: 0; margin: 18px 0 0; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .pills li { font-size: 13px; color: var(--dim); padding: 4px 12px; border: 1px solid var(--line); border-radius: 99px; background: rgba(23, 17, 32, 0.6); }
 
@@ -75,6 +75,113 @@ details { max-width: 760px; margin: 0 auto 10px; background: var(--surface); bor
 summary { cursor: pointer; font-weight: 600; }
 details p { margin: 8px 0 0; color: var(--dim); }
 
+/* "Your world": the app's globe, live on the page (world/world.js) */
+.world { position: relative; margin: 8px -16px 0; padding: 0; background: #07050b; border-block: 1px solid var(--line); overflow: hidden; }
+@media (min-width: 760px) { .world { margin: 8px 0 0; border: 1px solid var(--line); border-radius: 32px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(183, 156, 255, 0.06) inset; } }
+.w-stage { position: relative; height: clamp(540px, 84vh, 760px); }
+.w-stage canvas { position: absolute; inset: 0; display: block; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; }
+.w-stage canvas:active { cursor: grabbing; }
+.w-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: 14px; }
+.w-head { position: absolute; top: 0; left: 0; right: 0; padding: 20px 20px 0; pointer-events: none; }
+.w-head > * { pointer-events: auto; }
+.w-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.w-eyebrow { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #b79cff; font-weight: 600; }
+.w-search input { width: min(220px, 46vw); font: inherit; font-size: 14px; color: var(--text); background: rgba(33, 24, 48, 0.85); border: 1px solid var(--line); border-radius: 99px; padding: 8px 14px 8px 34px; outline: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b8accd' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m14 14-3.2-3.2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+.w-search input:focus { border-color: rgba(183, 156, 255, 0.6); }
+.w-score { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.w-score-n { font: 900 48px/1.05 'Geist', sans-serif; letter-spacing: -0.03em; display: inline-block; }
+.w-score-n.bump { animation: bump 0.55s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.w-score-of { font: 600 22px 'Geist', sans-serif; color: var(--faint); }
+.w-score-word { font: italic 900 30px/1 var(--display); color: var(--magenta); }
+.cyr .w-score-word { font-style: normal; }
+.w-legend, .w-hint { margin: 4px 0 0; font-size: 13px; color: var(--dim); display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; max-width: 340px; }
+.w-legend { max-width: none; }
+.w-legend .dots { color: var(--faint); }
+.w-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin: 0 4px 0 6px; vertical-align: 0; }
+.w-legend[hidden], .w-hint[hidden], .w-reset[hidden] { display: none; }
+.w-reset { font: inherit; font-size: 13px; color: var(--dim); background: rgba(33, 24, 48, 0.85); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; cursor: pointer; }
+
+/* Pin: falls, squashes, two ink ripples, then the label pops */
+.w-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.w-pin .pin { position: absolute; left: -17px; bottom: 0; transform-origin: 50% 100%; overflow: visible; }
+.w-pin .shadow { position: absolute; left: -11px; top: -3.5px; width: 22px; height: 7px; border-radius: 50%; background: #000; opacity: 0.55; }
+.w-pin .ring { position: absolute; left: -48px; top: -48px; width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--magenta); opacity: 0; }
+.w-pin .label { position: absolute; bottom: 52px; left: -90px; width: 180px; display: flex; justify-content: center; }
+.w-pin .label span { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 10px; border-radius: 99px; background: #2b2040; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); font-size: 13px; font-weight: 600; }
+.w-pin.drop .pin { animation: pin-fall 0.42s cubic-bezier(0.55, 0, 1, 0.45) both, pin-squash 0.5s 0.42s both; }
+.w-pin.drop .shadow { animation: pin-shadow 0.42s cubic-bezier(0.55, 0, 1, 0.45) both; }
+.w-pin.drop .ring { animation: ripple 1.1s 0.42s cubic-bezier(0.33, 1, 0.68, 1) both; }
+.w-pin.drop .ring.r2 { animation-delay: 0.66s; }
+.w-pin.drop .label { animation: pop 0.45s 0.54s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes pin-fall { 0% { transform: translateY(-180px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes pin-squash { 0% { transform: scale(1, 1); } 14% { transform: scale(1.16, 0.78); } 45% { transform: scale(0.95, 1.06); } 70% { transform: scale(1.03, 0.97); } 100% { transform: scale(1, 1); } }
+@keyframes pin-shadow { from { opacity: 0.1; transform: scaleX(0.4); } to { opacity: 0.55; transform: scaleX(1); } }
+@keyframes ripple { 0% { opacity: 0.8; transform: scale(0.15); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.28); color: var(--gold); } 100% { transform: scale(1); } }
+
+/* Country card: slides up over the globe */
+.w-card { position: absolute; left: 12px; right: 12px; bottom: 12px; max-width: 560px; margin: 0 auto; padding: 16px; border-radius: 24px; background: rgba(23, 17, 32, 0.92); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transform: translateY(calc(100% + 24px)); opacity: 0; transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.05), opacity 0.2s; pointer-events: none; }
+.w-card.open { transform: none; opacity: 1; pointer-events: auto; }
+.w-card-top { display: flex; align-items: center; gap: 12px; }
+.w-flag { font-size: 36px; line-height: 1; }
+.w-card-title { flex: 1; min-width: 0; }
+.w-card-title h3 { margin: 0; font: italic 900 24px/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-card-title p { margin: 2px 0 0; font-size: 13px; color: var(--faint); }
+.w-card-title p.gold { color: var(--gold); }
+.w-x { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; background: var(--surface-hi); color: var(--text); font-size: 15px; cursor: pointer; }
+.w-facts { display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px; scrollbar-width: none; }
+.w-facts::-webkit-scrollbar { display: none; }
+.w-fact { flex: 0 0 150px; padding: 10px; border-radius: 16px; background: var(--surface-hi); border: 1px solid var(--line); animation: fade-in 0.25s both; }
+.w-fact b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-fact small { display: block; font-size: 12.5px; line-height: 1.35; color: var(--faint); margin-top: 2px; }
+.w-fact.gold { border-color: rgba(242, 201, 125, 0.45); background: rgba(242, 201, 125, 0.08); }
+.w-fact.gold b { color: var(--gold); }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.w-stamp-btn { display: block; width: 100%; margin-top: 12px; height: 50px; border: 0; border-radius: 99px; font: 600 15px 'Geist', sans-serif; color: var(--text); background: linear-gradient(135deg, #7c3aed, #c026d3 55%, #ff4fa3); box-shadow: 0 10px 30px rgba(224, 64, 251, 0.3); cursor: pointer; transition: transform 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 16px; }
+.w-stamp-btn:active { transform: scale(0.97); }
+
+/* Demo passport: stamps land with ink, then the pen signs */
+.w-book { padding: 16px 20px 20px; border-top: 1px solid var(--line); background: linear-gradient(180deg, #120d1a, #1c1328); }
+.w-book-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.w-book-head h3 { margin: 0; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+.w-book-head p { margin: 0; font-size: 12.5px; color: var(--faint); }
+.w-stamps { display: flex; gap: 18px; overflow-x: auto; padding: 18px 6px 10px; min-height: 128px; align-items: center; scrollbar-width: thin; }
+.w-empty { margin: 0; color: var(--faint); font-size: 14px; border: 1.5px dashed rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 18px; width: 100%; text-align: center; }
+.w-stamp { position: relative; flex: 0 0 96px; height: 75px; }
+.w-stamp.round { height: 96px; }
+.w-stamp .mark { position: absolute; inset: 0; transform: rotate(var(--tilt)); }
+.w-stamp .outer { position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 12px; padding: 4px; opacity: 0.93; }
+.w-stamp.round .outer, .w-stamp.round .inner, .w-stamp.round .ink-ring { border-radius: 50%; }
+.w-stamp .inner { height: 100%; border: 1px dashed var(--ink); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink); padding: 0 6px; overflow: hidden; }
+.w-stamp .inner b { font: italic 900 25px/1 var(--display); }
+.w-stamp .city { font: 600 8.5px/1.3 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-stamp .date { font: 500 8px/1.2 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.1em; opacity: 0.8; }
+.w-stamp .count { position: absolute; top: -4px; left: -4px; min-width: 22px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: #14091f; font: 600 10px/18px ui-monospace, monospace; text-align: center; }
+.w-stamp .ink-ring { position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 12px; opacity: 0; pointer-events: none; }
+.w-stamp .sig { position: absolute; right: -8px; bottom: -8px; overflow: visible; }
+.w-stamp.round .sig { right: -6px; bottom: 2px; }
+.w-stamp .sig path { fill: none; stroke: rgba(232, 224, 255, 0.75); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.w-stamp.land .mark { animation: stamp-in 0.62s both; }
+.w-stamp.land .ink-ring { animation: ink-ring 0.65s 0.21s cubic-bezier(0.33, 1, 0.68, 1) both; }
+@keyframes stamp-in {
+  0% { opacity: 0; transform: scale(2.3) rotate(calc(var(--tilt) - 34deg)); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  10% { opacity: 1; }
+  34% { transform: scale(0.9) rotate(calc(var(--tilt) - 3deg)); animation-timing-function: ease-out; }
+  55% { transform: scale(1.04) rotate(calc(var(--tilt) + 1deg)); }
+  75% { transform: scale(0.985) rotate(var(--tilt)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--tilt)); }
+}
+@keyframes ink-ring { 0% { opacity: 0.7; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.7); } }
+.w-note { text-align: center; color: var(--faint); font-size: 13px; margin: 14px 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .w-pin.drop .pin, .w-pin.drop .shadow, .w-pin.drop .ring, .w-stamp.land .ink-ring { animation: none; }
+  .w-pin.drop .label, .w-stamp.land .mark { animation: fade-in 0.24s both; }
+  .w-card { transition: opacity 0.2s; }
+  .w-score-n.bump { animation: none; }
+}
+
 /* Footer */
 .foot { text-align: center; padding: 64px 16px 48px; color: var(--faint); }
 .foot img { border-radius: 11px; opacity: 0.9; }
@@ -94,3 +201,9 @@ details p { margin: 8px 0 0; color: var(--dim); }
 .doc p, .doc li, .doc dd { color: var(--dim); }
 .doc dt { color: var(--text); font-weight: 600; margin-top: 12px; }
 .doc dd { margin: 2px 0 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.w-book-head { align-items: center; }
+.w-book-note { margin: 4px 0 0; font-size: 12.5px; color: var(--faint); }
+
+.cta:hover { transform: translateY(-2px); }
+
